@@ -6,6 +6,8 @@
   (bundled with the app, so no Google Fonts request).
 - Light / dark theme button, score badge in the top bar, taller document editors.
 - Download report, Export CSV (candidate ranking) and Undo after clearing or replacing a document.
+- Added Career Recommendations and Score Improvement Assistant pages with local conversational responses, profile-based fields and roles, field-filtered employer links, targeted learning resources, and an evidence-based learning roadmap.
+- Added a What If simulator that runs hypothetical project evidence through the existing analyzer without changing the saved resume. No external LLM or API key is used.
 
 ## Fixes
 | Problem | Fix | File |
@@ -27,4 +29,4 @@
 | "CI / CD" not recognised | Added alias | skills.js |
 | Image-only PDFs could not be read | Text recognition (OCR) with Tesseract.js | ocr.js, readFile.js |
 
-Ten tests were added (26 in total).
+Ten earlier tests were added (26 at that point). The advisor upgrade adds six service tests; the current suite has 32 tests.

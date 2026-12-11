@@ -27,6 +27,76 @@ font server is needed. Light and dark themes (button in the top bar), responsive
 
 Upload PDF, DOCX or TXT files, or paste text. Image-only PDFs (scans, design exports) are read with OCR
 (Tesseract, in the browser; the engine and English data are served by the app). Copy or download the match report, and export the candidate ranking as CSV.
+Resume text, job text, and the selected theme are saved in browser local storage. The first MiniLM use downloads its model from Hugging Face; the model is cached by the browser.
+
+## UI guide: what each control and screen does
+
+The app is organized as linked sections. Use the desktop sidebar or the horizontal section bar on smaller screens.
+The current section is stored in the URL hash, so refresh and browser Back keep the selected view. The in-app
+**Project guide** explains the workflow, controls, scoring weights, and limitations.
+
+### Start here
+
+1. Open **Documents** and upload or paste a resume and job description. The built-in sample is available from
+   **Load sample** in the top bar.
+2. Review **Overview** for the score and score breakdown.
+3. Open **Requirements**, **Evidence**, and **Skill gaps** to inspect the lines and skills behind the result.
+4. Use **NLP pipeline**, **Extraction**, and **Evaluation** to demonstrate how the system works.
+5. Open **AI Career Advisor** for resume-based career suggestions or **Score Improvement Assistant** for a job-specific roadmap and score simulation.
+
+### Top bar and document controls
+
+| Control | Function |
+|---|---|
+| Theme button | Switch between light and dark appearance; saved in this browser. |
+| Load sample | Load the invented sample resume and job description. If this replaces non-empty text, an Undo action is offered briefly. |
+| Download | Download a plain-text report for the current analysis. Disabled until both documents can be analyzed. |
+| Copy report | Copy the same report to the clipboard. |
+| Matching engine | The sidebar switch or Requirements switch selects TF-IDF or MiniLM. TF-IDF is local and immediate. MiniLM downloads on first use and reports progress; when unavailable, the app uses TF-IDF. |
+| Browse / drag and drop | Read PDF, DOCX, or TXT into the relevant document panel. Image-only PDFs use OCR. Check the extracted text before relying on it. |
+| Highlighted / Edit | Inspect extracted entities in context, or edit/paste the document text. Analysis updates as text changes. |
+| Clear document | Remove that document's text. An Undo action is offered when existing content was replaced. |
+
+### Screens in the sidebar
+
+| Screen | What it shows or does |
+|---|---|
+| **Project guide** | Guided workflow, top-bar controls, all screen descriptions, score weights and evidence-credit rules, and limitations. |
+| **Overview** | Match score out of 100, verdict, required and preferred skill counts, experience, TF-IDF text similarity, missing-skill count, and weighted component breakdown. Three shortcuts open requirements, gaps, and pipeline. |
+| **Documents** | Resume and job text editors, PDF/DOCX/TXT upload, OCR status/errors, entity highlighting, and counts of lines and skill mentions. |
+| **Requirements** | For each extracted job requirement, the closest resume line, similarity, strong/partial/weak status, and engine selector. |
+| **Skill gaps** | Missing or partial skills sorted by potential points, plus suggestions based on missing evidence, experience dates, education, and job-post terms. Suggestions do not edit the resume. |
+| **Evidence** | Every job skill with required/preferred status, match classification, credit, explanatory reason, and supporting resume text. Filter by status or search by skill. |
+| **Candidates** | Rank built-in and uploaded resumes against the active job. Choose one of the sample job posts, add several resumes, open one in the main analysis, export a CSV, or remove added resumes. Ranking uses TF-IDF for speed. |
+| **Career Recommendations** | Reuses extracted resume skills, dates, education, projects, and certification/course mentions to rank relevant fields and entry-level roles. Select a field to filter role and employer suggestions. Official career links are provided, but current vacancies are not checked. |
+| **Score Improvement Assistant** | Explains the current score components and evidence; prioritizes actual missing or partial skills from the selected job; suggests learning resources, projects, and an estimated roadmap. The “What If” simulator temporarily adds selected skills as hypothetical project evidence and re-runs the existing analyzer. It never edits the saved resume. |
+| **NLP pipeline** | Live counts for segmentation, tokenization, stopword removal, stemming, entity extraction, and TF-IDF, plus examples of stemmed terms. |
+| **Extraction** | Structured skills, role date ranges and inferred experience, degrees, job requirements, and high-weight non-skill TF-IDF terms. |
+| **Evaluation** | Skill-extraction precision/recall/F1, ranking correlation/top-pick agreement, evidence accuracy, and examples of errors against the bundled hand-labelled demo data. The optional MiniLM run compares retrieval and ranking engines. |
+
+### Reading the score
+
+The default score weights are **45** required skills, **20** experience, **15** requirement matching, **10** preferred
+skills, **5** keyword coverage, and **5** education. When the job post does not state a component, it is excluded and
+the remaining weights are scaled to 100. Evidence affects skill credit: experience/project use earns 100%, other
+mentions 90%, a skills-list-only mention 85%, an implied skill 80%, semantic description without the skill name 60%
+(MiniLM), a related alternative 30–60%, and no evidence 0%. Soft skills count half.
+
+The score measures evidence found in the submitted text. It does not assess a person or make a hiring decision.
+Extraction depends on a maintained skill dictionary and patterns, OCR can make mistakes, and the evaluation dataset
+is tiny and invented. Verify the highlighted text and evidence, and do not add skills unless they are accurate.
+
+### Career assistant implementation
+
+The career and score assistants run locally in the browser. They use the existing extraction functions, skill catalog,
+and current `analyze()` result to produce profile-grounded recommendations. They do not call an external LLM, send
+resume text to an AI API, or check live job vacancies. Chat messages are conversational interfaces around the local
+recommendation services, not generative model output. No new runtime dependencies or API keys are required.
+
+The score simulator appends the selected missing/partial skills to a temporary “hypothetical project evidence” line,
+then calls the existing analyzer (and MiniLM semantic pass when MiniLM is the active engine). It displays the new
+score and remaining skill gaps without changing the real resume or persisted analysis. The scenario assumes the
+candidate genuinely completes and can document that work; it is not an assessment of current qualifications.
 
 ## Project structure
 
@@ -42,12 +112,18 @@ src/
     evaluate.js        P/R/F1, Spearman ρ, accuracy@1 against the labelled dataset
     analyze.test.js    unit tests
   hooks/useSemantic.js loads MiniLM on demand and recomputes embeddings as you type
+  services/
+    careerAdvisor.js       profile-grounded field, role, employer and platform recommendations
+    improvementAdvisor.js  score explanations, learning roadmap and hypothetical score simulation
   components/
     Icon.jsx           one consistent 24px stroke icon set
     EngineSwitch.jsx   TF-IDF ↔ MiniLM switch with download progress
     Requirements.jsx   each JD requirement with its closest resume line and similarity
     Candidates.jsx     rank many resumes against one job (upload several at once)
     Evaluation.jsx     metrics, error analysis and the TF-IDF vs MiniLM comparison
+    CareerAdvisor.jsx  career recommendation view and local conversational interface
+    ScoreAssistant.jsx score advice, learning plan, skill selector and What If simulation
+    LocalChat.jsx      reusable accessible local chat interface
     ScoreOverview.jsx  score gauge, KPI cards and score breakdown
     DocPanel.jsx       resume / JD cards: highlighted entity view, editor, file drop zone
     Gaps.jsx           ranked skill gaps with points, plus recommendations

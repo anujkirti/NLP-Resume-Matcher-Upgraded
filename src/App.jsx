@@ -15,11 +15,15 @@ import Candidates from './components/Candidates.jsx';
 import Pipeline from './components/Pipeline.jsx';
 import Extracted from './components/Extracted.jsx';
 import Evaluation from './components/Evaluation.jsx';
+import Guide from './components/Guide.jsx';
+import CareerAdvisor from './components/CareerAdvisor.jsx';
+import ScoreAssistant from './components/ScoreAssistant.jsx';
 
 const load = (key, fallback) => { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, value); } catch { /* storage unavailable */ } };
 
 const NAV = [
+  ['Start here', [['guide', 'Project guide', 'info']]],
   ['Analysis', [
     ['overview', 'Overview', 'dashboard'],
     ['documents', 'Documents', 'file'],
@@ -28,6 +32,10 @@ const NAV = [
     ['evidence', 'Evidence', 'list'],
   ]],
   ['Screening', [['candidates', 'Candidates', 'user']]],
+  ['AI Career Advisor', [
+    ['career', 'Career Recommendations', 'sparkle'],
+    ['improve', 'Score Improvement Assistant', 'wave'],
+  ]],
   ['Under the hood', [
     ['pipeline', 'NLP pipeline', 'flow'],
     ['extraction', 'Extraction', 'layers'],
@@ -188,7 +196,14 @@ export default function App() {
                 </p>
               </div>
             </div>
+            <div className="overview-links" aria-label="Explore analysis views">
+              <a className="card overview-link" href="#requirements"><span className="ichip soft"><Icon name="check" size={16} /></span><span><b>Review evidence</b><small>See the closest resume line for each job requirement.</small></span><Icon name="arrowUp" size={16} /></a>
+              <a className="card overview-link" href="#gaps"><span className="ichip soft"><Icon name="target" size={16} /></span><span><b>Prioritize gaps</b><small>Find missing skills and estimated score gains.</small></span><Icon name="arrowUp" size={16} /></a>
+              <a className="card overview-link" href="#pipeline"><span className="ichip soft"><Icon name="flow" size={16} /></span><span><b>Explain the NLP</b><small>Inspect the processing steps and live counts.</small></span><Icon name="arrowUp" size={16} /></a>
+            </div>
           </View>
+
+          <View id="guide" view={view}><Guide /></View>
 
           <View id="documents" view={view}>
             <div className="sechead"><h2>Documents</h2><p>Upload or paste both texts. Highlighted view shows what the NLP extracted.</p></div>
@@ -209,6 +224,9 @@ export default function App() {
                   onOpen={text => { replace({ resume: text }, 'Resume opened'); go('overview'); }} />
               : <NoData />}
           </View>
+          <View id="career" view={view}><CareerAdvisor resumeText={resume} /></View>
+          <View id="improve" view={view}><ScoreAssistant resumeText={resume} jdText={jd} result={result}
+            engine={result?.engine || 'tfidf'} extractor={model.extractor.current} pending={resume !== r || jd !== j || (model.active && busy)} /></View>
           <View id="pipeline" view={view}>{result ? <Pipeline result={result} /> : <NoData />}</View>
           <View id="extraction" view={view}>{result ? <Extracted result={result} /> : <NoData />}</View>
           <View id="evaluation" view={view}><Evaluation model={model} /></View>
